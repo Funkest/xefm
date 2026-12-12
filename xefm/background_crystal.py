@@ -210,6 +210,13 @@ void crystalCamera(float s, out vec3 ro, out vec3 tgt) {
     float pt = th + 0.45 * sin(s * 0.05), f = c.z + 0.1 * sin(s * 0.041);
     tgt = vec3(0.9 * f * cos(pt), 0.2 + 0.36 * sqrt(1.0 - f * f) + 0.05, 0.7 * f * sin(pt));
 }
+// The lens focuses where the camera aims.
+float crystalAimDepth(float s) {
+    vec3 ro, tgt;
+    crystalCamera(s, ro, tgt);
+    return length(tgt - ro);
+}
+#define XEFM_LENS_FOCUS crystalAimDepth(time + START)
 
 // Termination face normals: every crystal shares the same tip-to-radius ratio.
 const vec3 PYR[6] = vec3[6](vec3(0.78633, 0.61782, 0.0), vec3(0.39316, 0.61782, 0.68098),

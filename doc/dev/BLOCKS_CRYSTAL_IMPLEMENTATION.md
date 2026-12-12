@@ -165,10 +165,22 @@ at 30), its weight easing in, so when the middle looks past everything the
 lens settles on the nearest crystal or rock round it rather than blurring the
 whole frame; with nothing near at all it falls back to the middle's average.
 The weights ease rather than switch, so the focus slides as the camera moves.
+Crystal itself does not use the taps: it defines `XEFM_LENS_FOCUS` as
+`crystalAimDepth`, the distance to the point the camera aims at, as a focus
+puller works to the subject's distance. Taps, however weighted, found the
+rock in front when the middle looked past the crystals, and kept the
+crystals - the subject - soft; the aim point sits on the cluster in every
+shot.
 
 **Shimmer.** The grit relief fades out once a pixel covers about a tenth of
 its finer wavelength (it used to wait until a quarter): finer than that it
-only aliases, and the frames of a moving camera disagree about it. What
+only aliases, and the frames of a moving camera disagree about it. The
+geometry versions (`ml_floor`) measure the pixel by its footprint on the
+surface (`dFdx`/`dFdy` of the hit point) and fade at a twentieth: their
+relief is a screen-derivative normal, which aliases sooner, and the rock is
+mostly seen edge on, where the footprint stretches far past the distance's
+estimate. On Pocket, which draws the scene at about 576 x 349 and stretches
+it over the screen, the grit had been most of the shimmer. What
 still shimmers is the crystals' silhouettes, whose bright rims change width
 from frame to frame as the depth under the edge flips the blur size; that
 wants temporal accumulation (history targets), which the render graph does

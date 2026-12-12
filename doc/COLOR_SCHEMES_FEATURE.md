@@ -84,7 +84,7 @@ desktop app; a terminal shows the palette alone.
   life. The camera moves in slow shots that drift into one another - skimming
   the rock, looking down on the cluster, a long lens from further off, a slow
   push in - always close enough that the specimen never shows whole, with the
-  focus on what is in the middle of the frame, or the nearest thing round it.
+  focus on the crystals the camera aims at.
   Graphite, the icon's cyan and amber. See [The Crystal scene](#the-crystal-scene).
 - **Pelagic** — open water seen from about ten metres down, looking up:
   translucent jellyfish drifting and pulsing through the frame, sun shafts that

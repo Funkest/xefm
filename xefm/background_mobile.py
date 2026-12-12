@@ -1356,11 +1356,14 @@ vec4 ml_floor(vec4 pos) {
     // control flow, as derivatives need) on whatever it sees.
     float tg = m.z > 0.5 ? m.x + m.y : (rd.y < 0.0 ? -ro.y / rd.y : 10.0);
     vec3 Pg = ro + rd * tg;
-    float pxw = tg / (crystalFocal(time + START) * res.y);
-    float f1 = 1.0 - smoothstep(0.1, 0.3, pxw * 160.0);
-    float f2 = 1.0 - smoothstep(0.1, 0.3, pxw * 420.0);
-    float hg = grit(Pg, f1, f2);
+    // A pixel's footprint on the surface: stretched where the rock is seen
+    // edge on, which a camera skimming it mostly sees.
     ml_dpx = dFdx(Pg); ml_dpy = dFdy(Pg);
+    float pxw = max(tg / (crystalFocal(time + START) * res.y),
+                    max(length(ml_dpx), length(ml_dpy)));
+    float f1 = 1.0 - smoothstep(0.05, 0.15, pxw * 160.0);
+    float f2 = 1.0 - smoothstep(0.05, 0.15, pxw * 420.0);
+    float hg = grit(Pg, f1, f2);
     vec4 gd = vec4(hg, dFdx(hg), dFdy(hg), f1);
     if (m.z > 0.5) {
         float t = m.x + m.y;

@@ -360,6 +360,9 @@ def lens_autofocus(tap: str, asp: str = "asp") -> str:
     every copy (the lens, Crystal's desktop and Pocket passes)."""
     uv = f"vec2(0.5) + vec2(t.x / {asp}, t.y)"
     return f"""float focus;
+#ifdef XEFM_LENS_FOCUS
+    focus = XEFM_LENS_FOCUS;
+#else
     {{
         float ai = 0.0, aw = 0.0, hi = 0.0, hw = 0.0;
         PUIKIT_UNROLL for (int i = 0; i < LENS_AF_TAPS; i++) {{
@@ -370,7 +373,8 @@ def lens_autofocus(tap: str, asp: str = "asp") -> str:
             if (i < 5) {{ ai += t.z * d; aw += t.z; }}
         }}
         focus = (hw + 1e-4 * aw) / max(hi + 1e-4 * ai, 1e-7);
-    }}"""
+    }}
+#endif"""
 
 
 LENS_GLSL = r"""
