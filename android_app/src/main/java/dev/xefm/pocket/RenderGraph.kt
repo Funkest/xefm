@@ -542,9 +542,11 @@ void main() {
             textures[name]?.let { GLES30.glDeleteTextures(1, intArrayOf(it.id), 0) }
             val scale = t.optDouble("scale", 1.0)
             textures[name] = makeTexture(texSpecs[name]!!, max(1, (w * scale).toInt()), max(1, (h * scale).toInt()), 1)
-            // A target the size of the screen is new: what was baked into it is gone.
-            baked.clear()
         }
+        // The bakes stay: none writes a target sized with the screen (PuiKit's
+        // graph check refuses one), so a new screen size loses nothing baked.
+        // Clearing them here re-ran every bake on each frame the adaptive scale
+        // eased through - Crystal's took 1-2 s a time on a Mali-G57 tablet.
     }
 
     private fun texOf(name: String): Tex = if (name == screenName) screen!! else textures[name]!!
