@@ -398,7 +398,10 @@ and post effect (`post_effects`) run in `BackgroundView.kt`: a `GLSurfaceView`
   composites the two onto the surface, which is full size under an effect
   while the background alone renders small. `drop_shadow` is no composite: the
   `PocketView`'s text paint gets the macOS shadow (`textShadow`), so the
-  picture themes, whose effect is only that, composite nothing.
+  picture themes, whose effect is only that, composite nothing. `bloom` is
+  not drawn: a full-frame blur on every UI frame cost a Mali-G57 tablet
+  ~70 ms of GPU (a scroll was shown ~115 ms late), and its LIGHTEN halo
+  could hardly be seen (`PocketView.ColorEffect`).
 - **Transparency**: with a background the `PocketView` clears to transparent
   (PuiKit's `has_wallpaper` drops the reveal panes' fills, as on the web).
 - **Rest**: the desktop backends' rules - 15 s without input (any key, button or

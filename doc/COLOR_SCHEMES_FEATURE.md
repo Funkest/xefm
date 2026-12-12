@@ -255,7 +255,8 @@ need desktop mode in the strict sense: the browser (web) mode shows the plain
 background for them.
 
 [XeFM Pocket](XEFM_POCKET_FEATURE.md) on Android runs every scene, `earth`,
-`blocks`, `crystal` and `pelagic` included, and the screen effects too. It draws
+`blocks`, `crystal` and `pelagic` included, and the screen effects too, all but
+bloom (Sci-Fi's and Cyber's halo), which costs a phone or tablet too much. It draws
 the scenes at a lower resolution than the screen, and fades or stops them when
 you're not using it, as the desktop does.
 

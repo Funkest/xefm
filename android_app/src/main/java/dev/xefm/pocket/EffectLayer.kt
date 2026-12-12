@@ -18,7 +18,7 @@ import javax.microedition.khronos.opengles.GL10
  * stay crisp. The UI's pixels are never read or drawn again for it: a
  * darkening is black at the share it darkens (premultiplied, the layer scales
  * what is under it), a brightening colour at alpha 0 (it adds). The
- * effect's colour - tint, glow, bloom - is the UI's own (PocketView.colorEffect).
+ * effect's colour - tint, glow - is the UI's own (PocketView.colorEffect).
  *
  * The web client's pass, split: what it multiplied the frame by and what it
  * added. The roll moves only while the app is used, and stops with the

@@ -274,19 +274,17 @@ class MainActivity : Activity() {
         foreground.setBudget(msg.optDouble("foreground", 0.25))
     }
 
-    /** The "posteffect" message: the colour (tint, glow, bloom) is the UI's
-     *  own, the scanlines, vignette and roll are the effect layer's, and
+    /** The "posteffect" message: the colour (tint, glow) is the UI's own,
+     *  the scanlines, vignette and roll are the effect layer's, and
      *  drop_shadow is drawn with the text. Flicker is not drawn (macOS draws
-     *  none). */
+     *  none), nor bloom (PocketView.ColorEffect). */
     fun setPostEffect(msg: JSONObject) {
         val on = msg.optBoolean("on")
         fun f(k: String) = if (on) msg.optDouble(k, 0.0).toFloat() else 0f
         top.textShadow = f("drop_shadow")
         val tint = if (!on) null
             else msg.optJSONArray("tint")?.let { t -> FloatArray(3) { (t.optDouble(it, 0.0) / 255.0).toFloat() } }
-        val bloom = f("bloom")
-        top.colorEffect = if (!on) null else PocketView.ColorEffect(tint, f("glow"), bloom,
-            if (f("scanline") > 0f) minOf(bloom * 18f, 2f) else bloom * 18f)
+        top.colorEffect = if (!on) null else PocketView.ColorEffect(tint, f("glow"))
         effect.density = resources.displayMetrics.density
         effect.set(f("scanline"), f("vignette"), f("roll"), tint)
     }
