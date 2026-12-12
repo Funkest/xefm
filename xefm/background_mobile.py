@@ -26,6 +26,7 @@ from puikit.background import Pass, Target
 
 import math
 
+from .background_lens import lens_autofocus
 from .background_shaders import HOLOGRAM_GLSL, STARFIELD_GLSL, WAVE_GLSL
 
 _ENTRY = "vec4 puikit_bg_fragment(vec2 pos) {"
@@ -455,21 +456,14 @@ vec4 xm_dof(vec4 pos) {
 }
 vec3 xm_dof_mix(vec2 uv, float dof, float range) {
     float asp = resolution.x / resolution.y;
-    float inv = 0.0, wsum = 0.0;
-    for (int i = 0; i < 5; i++) {
-        float a = float(i) * 1.5708;
-        vec2 o = i == 0 ? vec2(0.0) : vec2(cos(a) / asp, sin(a)) * LENS_FOCUS_SPREAD;
-        float w = i == 0 ? 2.0 : 1.0;
-        inv += w * textureLod(puikit_s0_lens_t0, lens_fit(0, vec2(0.5) + o), 0.0).a;
-        wsum += w;
-    }
-    float focus = wsum / max(inv, 1e-4);
+    @AUTOFOCUS@
     vec4 c0 = textureLod(puikit_s0_lens_t0, lens_fit(0, uv), 0.0);
     float r0 = clamp(abs(1.0 - focus * c0.a) * range, 0.0, 1.0) * dof * resolution.y;
     vec3 blur = textureLod(puikit_s3_xmdof, lens_fit(3, uv), 0.0).rgb;
     return mix(c0.rgb, blur, smoothstep(1.5, 4.0, r0));
 }
-"""
+""".replace(
+    "@AUTOFOCUS@", lens_autofocus("textureLod(puikit_s0_lens_t0, lens_fit(0, {uv}), 0.0).a"))
 
 
 def crystal_fast(fields: dict) -> dict:
@@ -583,13 +577,11 @@ out vec4 cv0;
 #elif defined(PUIKIT_MESH)
 in vec4 cv0;
 #endif
-const float XM_ZN = 0.01, XM_ZF = 20.0, XM_FOCAL = 2.2;
+const float XM_ZN = 0.01, XM_ZF = 20.0;
+#define XM_FOCAL crystalFocal(time + START)
 void xm_ccam(out vec3 ro, out vec3 ww, out vec3 uu, out vec3 vv) {
-    float s = time + START;
-    float th = 0.9 + s * 0.045, R = 1.0 + 0.12 * sin(s * 0.07);
-    ro = vec3(R * cos(th), 0.55 + 0.16 * sin(s * 0.043), R * 0.8 * sin(th));
-    float pt = th + 0.45 * sin(s * 0.05), f = 0.38 + 0.2 * sin(s * 0.041);
-    vec3 tgt = vec3(0.9 * f * cos(pt), 0.2 + 0.36 * sqrt(1.0 - f * f) + 0.05, 0.7 * f * sin(pt));
+    vec3 tgt;
+    crystalCamera(time + START, ro, tgt);
     ww = normalize(tgt - ro); uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0))); vv = cross(uu, ww);
 }
 float xm_cdepth(float z) {
@@ -916,7 +908,7 @@ Look xm_look(vec2 frag) {
     L.shadow = min(tint * SHADOW_K, vec3(1.0));
     L.milk = tint * MILK_K;
     L.cam = vec3(0.0);
-    L.px = 1.0 / (2.2 * resolution.y);
+    L.px = 1.0 / (crystalFocal(time + START) * resolution.y);
     L.time = s;
     L.frag = frag;
     return L;
@@ -1177,12 +1169,12 @@ vec4 ml_cry_vs(int vid, int iid) {
 Look ml_look(vec2 frag, vec3 ro) {
     Look L = xm_look(frag);
     L.cam = ro;
-    L.px = 1.0 / (2.2 * pass_target.y);
+    L.px = 1.0 / (crystalFocal(time + START) * pass_target.y);
     return L;
 }
 vec2 ml_screen(vec3 P, vec3 ro, vec3 ww, vec3 uu, vec3 vv) {
     vec3 d = P - ro;
-    vec2 uv = 2.2 * vec2(dot(d, uu), dot(d, vv)) / max(dot(d, ww), 1e-3);
+    vec2 uv = crystalFocal(time + START) * vec2(dot(d, uu), dot(d, vv)) / max(dot(d, ww), 1e-3);
     vec2 res = pass_target.xy;
     return vec2(uv.x * res.y + 0.5 * res.x, 0.5 * res.y - uv.y * res.y) / res;
 }
@@ -1359,16 +1351,19 @@ vec4 ml_floor(vec4 pos) {
     xm_ccam(ro, ww, uu, vv);
     vec2 res = pass_target.xy;
     vec2 uv = vec2(pos.x - 0.5 * res.x, 0.5 * res.y - pos.y) / res.y;
-    vec3 rd = normalize(uv.x * uu + uv.y * vv + 2.2 * ww);
+    vec3 rd = normalize(uv.x * uu + uv.y * vv + crystalFocal(time + START) * ww);
     // The grit's height and its screen derivatives, taken by every pixel (uniform
     // control flow, as derivatives need) on whatever it sees.
     float tg = m.z > 0.5 ? m.x + m.y : (rd.y < 0.0 ? -ro.y / rd.y : 10.0);
     vec3 Pg = ro + rd * tg;
-    float pxw = tg / (2.2 * res.y);
-    float f1 = 1.0 - smoothstep(0.25, 0.6, pxw * 160.0);
-    float f2 = 1.0 - smoothstep(0.25, 0.6, pxw * 420.0);
-    float hg = grit(Pg, f1, f2);
+    // A pixel's footprint on the surface: stretched where the rock is seen
+    // edge on, which a camera skimming it mostly sees.
     ml_dpx = dFdx(Pg); ml_dpy = dFdy(Pg);
+    float pxw = max(tg / (crystalFocal(time + START) * res.y),
+                    max(length(ml_dpx), length(ml_dpy)));
+    float f1 = 1.0 - smoothstep(0.05, 0.15, pxw * 160.0);
+    float f2 = 1.0 - smoothstep(0.05, 0.15, pxw * 420.0);
+    float hg = grit(Pg, f1, f2);
     vec4 gd = vec4(hg, dFdx(hg), dFdy(hg), f1);
     if (m.z > 0.5) {
         float t = m.x + m.y;
@@ -1425,15 +1420,7 @@ vec4 ml_final(vec4 pos) {
     vec2 uv = pos.xy / res;
     vec4 s = ml_pick(uv);
     float asp = res.x / res.y;
-    float inv = 0.0, wsum = 0.0;
-    for (int i = 0; i < 5; i++) {
-        float a = float(i) * 1.5708;
-        vec2 o = i == 0 ? vec2(0.0) : vec2(cos(a) / asp, sin(a)) * LENS_FOCUS_SPREAD;
-        float w = i == 0 ? 2.0 : 1.0;
-        inv += w * ml_pick(vec2(0.5) + o).a;
-        wsum += w;
-    }
-    float focus = wsum / max(inv, 1e-4);
+    @AUTOFOCUS@
     float r = clamp(abs(1.0 - focus * s.a) * 2.6, 0.0, 1.0) * ML_DOF * res.y;
     vec2 qt = 4.0 / res;
     vec3 blur = (ml_q(uv) * 2.0 + ml_q(uv + vec2(qt.x, 0.0))
@@ -1458,7 +1445,8 @@ vec4 ml_final(vec4 pos) {
     return vec4(mix(backdrop.rgb, clamp(col, 0.0, 1.0) * ML_LEVEL, opacity), 1.0);
 #endif
 }
-"""
+""".replace(
+    "@AUTOFOCUS@", lens_autofocus("ml_pick({uv}).a"))
 
 
 MAT_MAP = 1024
