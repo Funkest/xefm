@@ -81,8 +81,9 @@ desktop app; a terminal shows the palette alone.
   scene](#the-blocks-scene).
 - **Crystal** — XeFM's own: a macro shot of cyan crystals growing out of black
   basalt (a *xenolith*, the stone XeFM is named for), lit like a studio still
-  life, the camera drifting a few centimetres off the rock with the focus
-  following what is in the middle of the frame. Graphite, the icon's cyan and
+  life. The camera moves in slow shots that drift into one another - skimming
+  the rock, looking down on the cluster, a long lens from further off, a slow
+  push in - with the focus following what is in the middle of the frame. Graphite, the icon's cyan and
   amber. See [The Crystal scene](#the-crystal-scene).
 - **Pelagic** — open water seen from about ten metres down, looking up:
   translucent jellyfish drifting and pulsing through the frame, sun shafts that

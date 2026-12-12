@@ -126,8 +126,17 @@ own:
 
 ## Crystal
 
-A port of the prototype's crystal specimen only. Camera, target and key light
-are its closed forms (the page starts at `s = 24`, kept as `START`). The
+A port of the prototype's crystal specimen only. The key light is its closed
+form (the page starts at `s = 24`, kept as `START`). The camera is XeFM's own:
+`crystalCamera(s)` and `crystalFocal(s)` in `CRYSTAL_BODY`, which every
+variant calls (the raymarched scene, the desktop and handheld geometry
+versions), so it is written once. It moves in 36 s shots - the prototype's
+low orbit, looking down, a long lens from further off, a push in (the focal
+length grows) - each blending into the next over its last 35%, in an order
+that never repeats a kind back to back; the orbit's pace swells and slackens.
+All closed forms of `s`, so any frame draws alone. `test_crystal_camera.py`
+samples the path on the GPU and holds the camera clear of the rock, the
+crystals and the floor (the prototype's orbit came within 0.022). The
 crystal layout is computed in Python with the prototype's *JavaScript* hash
 (not the GLSL one) and emitted as constant arrays. Mutable globals became a
 `Look` struct passed through the shading functions, and the volume is reached

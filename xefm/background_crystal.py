@@ -2,8 +2,8 @@
 with a cluster of small cyan crystals grown out of it.
 
 XeFM takes its name from *xenolith*, a fragment of foreign rock caught in magma,
-and this is the brand's signature scene. The camera drifts a few centimetres off
-the rock, never showing the whole object: twelve hexagonal crystals lean out of
+and this is the brand's signature scene. The camera moves in slow shots a few
+centimetres to a metre off the rock, never showing the whole object: twelve hexagonal crystals lean out of
 the basalt, glass and rock blended where they meet, a mossy chlorite coat
 creeping up from each base, glassy grains in the rock and green inclusions in
 the glass. The lighting is a studio's: a warm key softbox that slowly swings, a
@@ -19,8 +19,9 @@ the crystal interior's inclusion and milkiness fields. Marching then costs one
 texel fetch per step instead of several noise octaves; normals are still taken
 from the exact field, so no voxel ever shows.
 
-**Stateless.** Camera, target and key light are closed forms of time (slow,
-incommensurate sines — the orbit never visibly repeats); the crystal layout is
+**Stateless.** Camera, target and key light are closed forms of time: the key
+light slow sines, the camera a run of shots (``crystalCamera``: skimming the
+rock, looking down, a long lens, a push in) that blend into one another; the crystal layout is
 a set of constant arrays computed here, in Python, from the prototype's own
 formulas. The prototype's autofocus read the centre ray back to the CPU every
 frame and smoothed it; here the lens pulls focus to the depth at the middle of
@@ -167,6 +168,48 @@ const vec3 ABSORB_K  = vec3(6.580, 6.450, 7.912);     // per unit -ln(tint)
 const vec3 SCATTER_K = vec3(0.2318, 0.4357, 0.4595);
 const vec3 SHADOW_K  = vec3(0.9273, 1.1533, 1.1486);
 const vec3 MILK_K    = vec3(1.5938, 0.9995, 0.9649);
+
+// --- the camera ---------------------------------------------------------------
+// It hovers over the rock in shots of CAM_SHOT seconds, each drifting into the
+// next over the last CAM_BLEND of it: low and close over the crystals, looking
+// down onto the cluster, a long lens from low and far off, a slow push in. The
+// orbit's pace swells and slackens on its own, slower cycle. All closed forms
+// of the scene clock, so any frame draws alone (test_crystal_camera keeps the
+// camera clear of the rock and the crystals).
+const float CAM_SHOT  = 36.0;
+const float CAM_BLEND = 0.35;
+float camHash(float n) { return fract(sin(n * 91.3458 + 17.17) * 47453.5453); }
+// Shot n: x the distance, y the height, z how far the aim leans toward the
+// camera's side, w the focal length; push, how far the focal grows over it.
+// The kinds come round in an order that never repeats one shot to the next.
+vec4 camShot(float n, out float push) {
+    float m = mod(3.0 * n + 2.0 * floor(n / 4.0), 4.0);
+    float j = camHash(n) - 0.5, k = camHash(n + 31.0) - 0.5;
+    push = 0.0;
+    if (m < 0.5) return vec4(1.0 + 0.1 * j, 0.55 + 0.1 * k, 0.38, 2.2);      // low, close
+    if (m < 1.5) return vec4(1.3 + 0.1 * j, 1.45 + 0.15 * k, 0.12, 2.0);    // looking down
+    if (m < 2.5) return vec4(1.85 + 0.15 * j, 0.34 + 0.06 * k, 0.25, 2.6);  // long lens, low
+    push = 0.6;
+    return vec4(1.05 + 0.1 * j, 0.62 + 0.1 * k, 0.45, 2.0);                 // pushing in
+}
+// The shot at s, blended into the next one near its end.
+vec4 camNow(float s) {
+    float u = s / CAM_SHOT, n = floor(u), p = u - n;
+    float pa, pb;
+    vec4 a = camShot(n, pa), b = camShot(n + 1.0, pb);
+    a.w += pa * smoothstep(0.0, 1.0 - CAM_BLEND, p);
+    return mix(a, b, smoothstep(1.0 - CAM_BLEND, 1.0, p));
+}
+float crystalFocal(float s) { return camNow(s).w; }
+// Where the camera is at s and what it looks at.
+void crystalCamera(float s, out vec3 ro, out vec3 tgt) {
+    vec4 c = camNow(s);
+    float th = 0.9 + s * 0.045 + 2.8 * sin(s * 0.016);
+    float R = c.x * (1.0 + 0.06 * sin(s * 0.07));
+    ro = vec3(R * cos(th), c.y + 0.08 * sin(s * 0.043), R * 0.8 * sin(th));
+    float pt = th + 0.45 * sin(s * 0.05), f = c.z + 0.1 * sin(s * 0.041);
+    tgt = vec3(0.9 * f * cos(pt), 0.2 + 0.36 * sqrt(1.0 - f * f) + 0.05, 0.7 * f * sin(pt));
+}
 
 // Termination face normals: every crystal shares the same tip-to-radius ratio.
 const vec3 PYR[6] = vec3[6](vec3(0.78633, 0.61782, 0.0), vec3(0.39316, 0.61782, 0.68098),
@@ -614,13 +657,9 @@ vec4 puikit_bg_bake(vec4 pos) {
 
 vec4 puikit_bg_fragment(vec4 pos) {
     float s = time + START;
-    // The camera hovers low over the rock top and aims just above it, so a few
-    // crystals stand in frame against the rock rather than filling it.
-    float th = 0.9 + s * 0.045, R = 1.0 + 0.12 * sin(s * 0.07);
-    vec3 ro = vec3(R * cos(th), 0.55 + 0.16 * sin(s * 0.043), R * 0.8 * sin(th));
-    float pt = th + 0.45 * sin(s * 0.05), f = 0.38 + 0.2 * sin(s * 0.041);
-    vec3 tgt = vec3(0.9 * f * cos(pt), 0.2 + 0.36 * sqrt(1.0 - f * f) + 0.05, 0.7 * f * sin(pt));
-    float focal = 2.2;
+    vec3 ro, tgt;
+    crystalCamera(time + START, ro, tgt);
+    float focal = crystalFocal(time + START);
     float A = 2.25 + 0.55 * sin(s * 0.1);
 
     vec3 tint = ink.rgb;

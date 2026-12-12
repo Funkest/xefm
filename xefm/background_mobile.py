@@ -583,13 +583,11 @@ out vec4 cv0;
 #elif defined(PUIKIT_MESH)
 in vec4 cv0;
 #endif
-const float XM_ZN = 0.01, XM_ZF = 20.0, XM_FOCAL = 2.2;
+const float XM_ZN = 0.01, XM_ZF = 20.0;
+#define XM_FOCAL crystalFocal(time + START)
 void xm_ccam(out vec3 ro, out vec3 ww, out vec3 uu, out vec3 vv) {
-    float s = time + START;
-    float th = 0.9 + s * 0.045, R = 1.0 + 0.12 * sin(s * 0.07);
-    ro = vec3(R * cos(th), 0.55 + 0.16 * sin(s * 0.043), R * 0.8 * sin(th));
-    float pt = th + 0.45 * sin(s * 0.05), f = 0.38 + 0.2 * sin(s * 0.041);
-    vec3 tgt = vec3(0.9 * f * cos(pt), 0.2 + 0.36 * sqrt(1.0 - f * f) + 0.05, 0.7 * f * sin(pt));
+    vec3 tgt;
+    crystalCamera(time + START, ro, tgt);
     ww = normalize(tgt - ro); uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0))); vv = cross(uu, ww);
 }
 float xm_cdepth(float z) {
@@ -916,7 +914,7 @@ Look xm_look(vec2 frag) {
     L.shadow = min(tint * SHADOW_K, vec3(1.0));
     L.milk = tint * MILK_K;
     L.cam = vec3(0.0);
-    L.px = 1.0 / (2.2 * resolution.y);
+    L.px = 1.0 / (crystalFocal(time + START) * resolution.y);
     L.time = s;
     L.frag = frag;
     return L;
@@ -1177,12 +1175,12 @@ vec4 ml_cry_vs(int vid, int iid) {
 Look ml_look(vec2 frag, vec3 ro) {
     Look L = xm_look(frag);
     L.cam = ro;
-    L.px = 1.0 / (2.2 * pass_target.y);
+    L.px = 1.0 / (crystalFocal(time + START) * pass_target.y);
     return L;
 }
 vec2 ml_screen(vec3 P, vec3 ro, vec3 ww, vec3 uu, vec3 vv) {
     vec3 d = P - ro;
-    vec2 uv = 2.2 * vec2(dot(d, uu), dot(d, vv)) / max(dot(d, ww), 1e-3);
+    vec2 uv = crystalFocal(time + START) * vec2(dot(d, uu), dot(d, vv)) / max(dot(d, ww), 1e-3);
     vec2 res = pass_target.xy;
     return vec2(uv.x * res.y + 0.5 * res.x, 0.5 * res.y - uv.y * res.y) / res;
 }
@@ -1359,12 +1357,12 @@ vec4 ml_floor(vec4 pos) {
     xm_ccam(ro, ww, uu, vv);
     vec2 res = pass_target.xy;
     vec2 uv = vec2(pos.x - 0.5 * res.x, 0.5 * res.y - pos.y) / res.y;
-    vec3 rd = normalize(uv.x * uu + uv.y * vv + 2.2 * ww);
+    vec3 rd = normalize(uv.x * uu + uv.y * vv + crystalFocal(time + START) * ww);
     // The grit's height and its screen derivatives, taken by every pixel (uniform
     // control flow, as derivatives need) on whatever it sees.
     float tg = m.z > 0.5 ? m.x + m.y : (rd.y < 0.0 ? -ro.y / rd.y : 10.0);
     vec3 Pg = ro + rd * tg;
-    float pxw = tg / (2.2 * res.y);
+    float pxw = tg / (crystalFocal(time + START) * res.y);
     float f1 = 1.0 - smoothstep(0.25, 0.6, pxw * 160.0);
     float f2 = 1.0 - smoothstep(0.25, 0.6, pxw * 420.0);
     float hg = grit(Pg, f1, f2);
