@@ -374,16 +374,19 @@ class PocketView(context: Context, private val windowName: String) : SurfaceView
 
     private var firstDrawn = false
 
-    /** The post effect's colour - tint, glow, bloom - is the UI's own: the
-     *  frame is recorded into a RenderNode wearing a RenderEffect (Android 12),
+    /** The post effect's colour - tint and glow - is the UI's own: the frame
+     *  is recorded into a RenderNode wearing a RenderEffect (Android 12),
      *  drawn on the GPU into the UI layer as ever; nothing is read back. Before
-     *  Android 12 tint and glow are a colour filter on a layer, and bloom is
-     *  left out. Its scanlines, vignette and roll are laid over the
-     *  window by its effect layer (EffectLayer). Main thread sets it. */
-    class ColorEffect(val tint: FloatArray?, val glow: Float, val bloom: Float,
-                      /** CIBloom's radius in dp: bloom x 18, at most 2 under scanlines. */
-                      val bloomRadius: Float = bloom * 18f) {
-        val any get() = tint != null || glow > 0f || bloom > 0f
+     *  Android 12 it is a colour filter on a layer. Its scanlines, vignette and
+     *  roll are laid over the window by its effect layer (EffectLayer).
+     *
+     *  Bloom is not drawn. It was the lighter (LIGHTEN) of the frame and a blur
+     *  of it dimmed by the intensity - a halo the frame outshines nearly
+     *  everywhere, so it could hardly be seen - and the blur over the whole
+     *  frame cost a Mali-G57 tablet ~70 ms of GPU a frame (Sci-Fi, Cyber): a
+     *  scrolled page trailed the finger by over 100 ms. Main thread sets it. */
+    class ColorEffect(val tint: FloatArray?, val glow: Float) {
+        val any get() = tint != null || glow > 0f
     }
     @Volatile var colorEffect: ColorEffect? = null
         set(value) { field = value?.takeIf { it.any }; colorBuilt = null; redraw() }
@@ -483,20 +486,7 @@ half4 main(float2 xy) {
             val node = colorNode ?: android.graphics.RenderNode("pocket-color").also { colorNode = it }
             if (colorBuilt !== e || node.width != width || node.height != height) {
                 node.setPosition(0, 0, width, height)
-                val grade = gradeEffect(e)
-                node.setRenderEffect(if (e.bloom <= 0f) grade else {
-                    // CIBloom: the brighter of the graded frame and a Gaussian
-                    // blur of it (sigma = the radius, macOS's bloom x 18 dp)
-                    // times the intensity.
-                    val r = e.bloomRadius * density
-                    val halo = android.graphics.RenderEffect.createColorFilterEffect(
-                        android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply {
-                            setScale(e.bloom, e.bloom, e.bloom, e.bloom) }),
-                        android.graphics.RenderEffect.createBlurEffect(r, r, grade,
-                            android.graphics.Shader.TileMode.DECAL))
-                    android.graphics.RenderEffect.createBlendModeEffect(grade, halo,
-                        android.graphics.BlendMode.LIGHTEN)
-                })
+                node.setRenderEffect(gradeEffect(e))
                 colorBuilt = e
             }
             val rc = node.beginRecording()
