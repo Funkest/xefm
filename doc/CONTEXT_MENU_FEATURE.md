@@ -26,7 +26,7 @@ both actions also have a key that works everywhere.
 
 ## What is in them
 
-**Item menu** — Open, View File, Open With… ([Open With](OPEN_WITH_FEATURE.md)), Select / Deselect, Rename…, Duplicate, Copy /
+**Item menu** — Open, View File, Open With… ([Open With](OPEN_WITH_FEATURE.md)), Share… ([Share](SHARE_FEATURE.md); not in the terminal app), Select / Deselect, Rename…, Duplicate, Copy /
 Move to Other Pane, Copy to… / Move to…, Delete, Programs Using It…
 ([Programs Using a File](FILE_USERS_FEATURE.md)), Copy Name(s), Copy Full Path(s), Open as List, Add
 to Favorites… (that item), Show Hidden Files. Copy, Move and Delete act on the

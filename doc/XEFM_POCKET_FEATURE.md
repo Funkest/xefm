@@ -177,7 +177,8 @@ menus, the help and the command palette: **File > Reveal in File Manager**, the
 OS index search (Spotlight, Windows Search) and **Go > Connect to Server...** (a
 network share mounted by the OS - SMB, NFS, WebDAV; `ssh://` works, see below). **Open With >
 Choose App...** lists XeFM's own viewers and programs; Android's own chooser is
-**Open With > Default App**.
+**Open With > Default App**. **File > Share...** sends the selected files to
+another app through Android's share sheet ([Share](SHARE_FEATURE.md)).
 
 ## SSH and SFTP
 

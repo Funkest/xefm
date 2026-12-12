@@ -58,6 +58,7 @@ XeFM には **File**、**Edit**、**Go**、**Select**、**View**、**Tools**、*
 | Details… | `file_details` |
 | Programs Using It… | `show_file_users` — [ファイルを使用中のプログラム](FILE_USERS_FEATURE.ja.md)を参照 |
 | Reveal in File Manager | `reveal_in_os` |
+| Share… | `share_files` — [共有](SHARE_FEATURE.ja.md)を参照 *（デスクトップアプリと XeFM Pocket）* |
 | New Folder… | `create_directory` *（何も選択していないとき）* |
 | New File… | `create_file` |
 | New from Template… | `create_from_template` — [テンプレートから新規作成](NEW_FROM_TEMPLATE_FEATURE.ja.md)を参照 |

@@ -49,6 +49,12 @@ class Bridge(private val activity: MainActivity, private val view: PocketView,
             // (one on a screen of its own fills that screen).
             "resize_to" -> onResize?.let { r -> activity.runOnUiThread { r(msg.optDouble("h", 0.0)) } }
             "open_url" -> activity.runOnUiThread { activity.openUrl(msg.getString("url")) }
+            // Backend.share_files: the files to the system's share sheet.
+            "share" -> {
+                val list = msg.getJSONArray("paths")
+                val paths = List(list.length()) { list.getString(it) }
+                activity.runOnUiThread { activity.share(paths) }
+            }
             "clipboard" -> activity.runOnUiThread { activity.setClipboard(msg.optString("text")) }
             "notify" -> activity.runOnUiThread { activity.notify(msg.optString("title"), msg.optString("text")) }
             "soft_keyboard" -> activity.runOnUiThread { activity.setSoftKeyboard(view, msg.optBoolean("visible")) }
@@ -301,6 +307,38 @@ class MainActivity : Activity() {
             startActivity(Intent.createChooser(intent, null))
         } catch (e: Exception) {
             Log.w(TAG, "no app opens $url", e)
+            android.widget.Toast.makeText(this, R.string.no_app_opens, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Offer [paths] to other apps: ACTION_SEND for one file, ACTION_SEND_MULTIPLE
+     *  for several, through the app's FileProvider. The intent's type is what
+     *  the files have in common ("image/png", else "image/*", else "*/*"), and
+     *  its ClipData carries the read grant through the chooser to the target. */
+    fun share(paths: List<String>) {
+        if (paths.isEmpty()) return
+        val uris = ArrayList(paths.map { PocketProvider.uriFor(packageName, it) })
+        val types = paths.map { PocketProvider.mimeOf(it) }.distinct()
+        val tops = types.map { it.substringBefore('/') }.distinct()
+        val type = when {
+            types.size == 1 -> types[0]
+            tops.size == 1 -> "${tops[0]}/*"
+            else -> "*/*"
+        }
+        val intent = if (uris.size == 1) {
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+        } else {
+            Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        }
+        intent.type = type
+        val clip = android.content.ClipData.newRawUri(null, uris[0])
+        for (uri in uris.drop(1)) clip.addItem(android.content.ClipData.Item(uri))
+        intent.clipData = clip
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            startActivity(Intent.createChooser(intent, null))
+        } catch (e: Exception) {
+            Log.w(TAG, "no app takes ${paths.size} shared file(s)", e)
             android.widget.Toast.makeText(this, R.string.no_app_opens, android.widget.Toast.LENGTH_SHORT).show()
         }
     }

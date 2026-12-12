@@ -5104,6 +5104,7 @@ class XeFMApp:
                 "open_with": (self.open_with, False),
                 "reveal_in_os": (self.reveal_in_os, False),
                 "open_items_with_os": (self.open_items_with_os, False),
+                "share_files": (self.share_files, False),
                 "edit_file": (self.edit_file, False),
                 "edit_files": (self.edit_files, False),
                 "view_file": (self.view_file, False),
@@ -6009,6 +6010,11 @@ class XeFMApp:
             *([MenuItem(_tr.menu("file.reveal_in_file_manager"), on_select=self.reveal_in_os,
                         when="entry", shortcut=sc("reveal_in_os"))]
               if _has_os_file_manager() else []),
+            # The share sheet is the platform's (PuiKit's os_share): none in a
+            # terminal, so left out there as Reveal is where it has nothing.
+            *([MenuItem(_tr.menu("file.share"), on_select=self.share_files,
+                        when="entry", shortcut=sc("share_files"))]
+              if self._can_share() else []),
             SEPARATOR,
             MenuItem(_tr.menu("file.new_folder"), on_select=self.create_directory, shortcut=sc("create_directory")),
             MenuItem(_tr.menu("file.new_file"), on_select=self.create_file, shortcut=sc("create_file")),
@@ -9829,6 +9835,51 @@ class XeFMApp:
             to_right=lambda c: "default" if c.default else "",
             to_detail=lambda c: c.detail,
             on_accept=on_accept, region=self._active_pane_region())
+        self.panel.render()
+
+    def _can_share(self) -> bool:
+        """Whether there is a share sheet to offer files to (PuiKit's
+        ``os_share``): the desktop app on macOS and Windows, and XeFM Pocket.
+        A terminal has none, and the command is left out there."""
+        caps = getattr(getattr(self, "backend", None), "capabilities", None)
+        return bool(caps is not None and caps.supports("os_share"))
+
+    def share_files(self) -> None:
+        """Offer the selected files - or the focused file - to other apps
+        through the platform's share sheet (mail, messages, AirDrop, Nearby
+        Sharing, Quick Share, ...). The sheet hangs from the cursor row where
+        it is a popover. Directories are skipped, and so are remote and
+        in-archive files: the sheet takes files on disk, as Open With does."""
+        if not self._can_share():
+            return
+        pane = self.active_pane()
+        files = []
+        for target in self._selected_or_focused(pane):
+            entry = _real_entry(target)
+            if entry is None:
+                self.log_warning(_tr.message("log.share_files.points_at_no_file", name=target.name))
+                continue
+            if not self._is_local(entry):
+                self.log_warning(_tr.message("log.share_files.needs_a_local_file", name=entry.name))
+                continue
+            try:
+                if entry.is_dir():
+                    self.log_warning(_tr.message("log.share_files.is_a_directory", name=entry.name))
+                    continue
+            except Exception:
+                pass
+            files.append(entry)
+        if not files:
+            self.panel.render()
+            return
+        anchor = None
+        if pane["files"]:
+            anchor = self._active_view().row_rect(pane["focused_index"])
+        label = self._files_label(files)
+        if self.panel.share_files([str(e) for e in files], anchor=anchor):
+            self.log_info(_tr.message("log.share_files.offered", files_label=label))
+        else:
+            self.log_warning(_tr.message("log.share_files.not_offered", files_label=label))
         self.panel.render()
 
     def _open_with_candidate(self, candidate, files: list, pane: dict) -> None:
@@ -16328,6 +16379,7 @@ class XeFMApp:
             ("screens", _ids.action("help.screens")),
             ("open_with_os", _ids.action("help.open_with_os")),
             ("open_with", _ids.action("help.open_with")),
+            ("share_files", _ids.action("help.share_files")),
             ("reveal_in_os", _ids.action("help.reveal_in_os")),
             ("programs", _ids.action("help.programs")),
         )),
@@ -16425,6 +16477,7 @@ class XeFMApp:
         # What the platform has to offer (#1155: Android has none of these).
         # The menu, the help and the palette all leave it out.
         "reveal_in_os": lambda self: _has_os_file_manager(),
+        "share_files": lambda self: self._can_share(),
         "index_search": lambda self: os_index.engine() is not None,
         "connect_server": lambda self: _has_network_mount(),
     }
@@ -17645,6 +17698,8 @@ class XeFMApp:
             MenuItem(_tr.menu("context.item.open"), on_select=lambda: self._menu("open_item")),
             MenuItem(_tr.menu("context.item.view_file"), on_select=self.view_file, enabled=entry is not None),
             MenuItem(_tr.menu("context.item.open_with"), on_select=self.open_with, enabled=entry is not None),
+            *([MenuItem(_tr.menu("context.item.share"), on_select=self.share_files,
+                        enabled=entry is not None)] if self._can_share() else []),
             MenuItem(_tr.menu("context.item.deselect") if selected else _tr.menu("context.item.select"),
                      on_select=self._toggle_select_in_place),
             SEPARATOR,
