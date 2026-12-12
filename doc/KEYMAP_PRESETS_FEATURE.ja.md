@@ -118,6 +118,8 @@ Vim や Vim 風のファイルマネージャーとの違いは次のとおり�
 | `toggle_select_down` | 選択を切り替えて下へ移動 | `Space` | `Insert`、`Space` | `Space`、`Insert`<br>macOS アプリ：`Ctrl-Space`、`Insert` | `Insert` |
 | `toggle_select_in_place` | カーソルを動かさずに選択を切り替え | — | — | — | `t` |
 | `select_range` | 最も近い選択項目からカーソル位置までを選択 | `Shift-Space` | `Shift-Space` | `Shift-Space` | `v`、`Shift-Space` |
+| `selection_mode` | 選択モードのオン/オフ: タップやクリックでマークを切り替え | — | — | — | — |
+| `selection_range` | 最後にマークした項目から次にタップした項目までをマーク | — | — | — | — |
 | `select_all` | すべての項目を選択 | `Home` | `Ctrl-A` | `Ctrl-A`<br>macOS アプリ：`Cmd-A`、`Ctrl-A` | — |
 | `unselect_all` | 選択をすべて解除 | `End` | `Ctrl--` | — | `Esc` |
 | `toggle_select_files` | すべてのファイルの選択を切り替え | `A` | `*` | — | — |

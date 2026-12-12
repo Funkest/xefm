@@ -63,6 +63,8 @@ is puikit `mouse-modifiers`.
     alone.
   - `clicks == 2` with no modifier calls `_open(pane)`, the same call as
     Enter.
+  - In selection mode (below) a plain click goes to `_selection_tap`
+    instead, whatever `clicks` says.
 - **`_on_middle_click`**: a directory row opens in the other pane through
   `_go_to_dir`, and the other pane becomes active.
 - **Back / forward**:
@@ -136,6 +138,37 @@ is puikit `mouse-modifiers`.
   lightness is `HOVER_SEPARATION` from the bar as seen (translucent over a
   scene) - a fixed mix was lost on some themes. `ctx.pointer_in` makes the bar redraw as the pointer
   comes and goes.
+
+## Selection mode: marking by touch (#1155)
+
+A finger has no Cmd- or Shift-click, and a long press is the context menu
+(#1168), so marking by touch is a mode: `selection_mode` turns it on for the
+active pane, and while it is on a plain click - a tap - toggles the row's
+mark (`_selection_tap`) instead of moving the cursor and opening on a double
+click. `selection_range` arms the next tap to mark the span from
+`_click_anchor` (else the cursor) as Shift-click does (`_mark_span`, shared
+with it); it is a one-shot, popped by the tap it arms.
+
+- **State** lives in the pane dict: `_selection_mode` holds the directory the
+  mode was turned on in, `_selection_marked` whether there have been marks
+  since, `_selection_range` the armed range. `XeFMApp.selecting(pane)` reads
+  them and ends the mode where it no longer holds: another directory (the
+  marks of the old one are gone with it), or no marks once there were some
+  (copy, move and delete clear the marks they took, which is the job done).
+  No hook on navigation or on the operations is needed.
+- **The touch bar** (`StatusBar._parts`) shows `_SELECTION_HINTS` - done,
+  range, all, none, copy, move, delete, commands - while the active pane is
+  selecting, on a touch device or not; `_TOUCH_HINTS` carries
+  `selection_mode` in place of `toggle_select_down`. A row of a hint table
+  may name its own icon third (`done` for `selection_mode` ending the mode).
+- **The footer** (`PaneFooter`) leads with "Selecting" (and, with the range
+  armed, asks for the range's end), where a narrow pane still shows it.
+- **Back** (`_on_back`) on the file list ends the mode, keeping the marks,
+  before it would send the app to the background.
+- Both actions are unbound; **Select > Selection Mode** (checked while on) and
+  the palette reach them on the desktop, where a click marks the same way.
+
+Tests: `test/test_selection_mode.py`.
 
 ## Deferred (discussion §§3, 6)
 

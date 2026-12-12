@@ -1714,6 +1714,13 @@ class PaneFooter(Widget):
         dirs, files = self.app.counts(pane)
         nsel = len(pane["selected_files"])
         sel = f" ({nsel} selected)" if nsel else ""
+        # Selection mode (#1155) leads the line, where a narrow pane still
+        # shows it: a tap means something else while it is on, and an armed
+        # range waits for the tap that ends it.
+        mode = ""
+        if self.app.selecting(pane):
+            mode = _tr.label("pane_footer.selection_range" if pane.get("_selection_range")
+                             else "pane_footer.selection_mode") + "  |  "
         # A registered filter is stored under its name and read back under its
         # label, so the bar says "Images", not "images" (xefm.filters).
         filt = (f"  |  Filter: {filters.label(pane['filter_pattern'])}"
@@ -1721,7 +1728,7 @@ class PaneFooter(Widget):
         sort = self.app.flm.get_sort_description(pane)
         preview = self.app._paste_preview(pane)
         paste = f"  |  {preview}" if preview else ""
-        text = f"{dirs} dirs, {files} files{sel}  |  {sort}{filt}{paste}"
+        text = f"{mode}{dirs} dirs, {files} files{sel}  |  {sort}{filt}{paste}"
         fg = ctx.theme.text if active else ctx.theme.muted_text
         style = Style(fg=fg, attr=TextAttribute.BOLD if active else TextAttribute.NORMAL)
         # Centred in a row as tall as a finger needs on a touch screen: the
@@ -1741,7 +1748,7 @@ class PaneFooter(Widget):
             # on a narrow pane (a phone held upright) "2 dirs, 0 files" says
             # more than a free space with the counts cut to "2".
             # (With room for the ellipsis the rest of the line elides to.)
-            counts_w = ctx.measure_text(f"{dirs} dirs, {files} files{sel} …", style)
+            counts_w = ctx.measure_text(f"{mode}{dirs} dirs, {files} files{sel} …", style)
             for disk_text in (f"{format_size(free)} free / {format_size(total)}",
                               f"{format_size(free)} free"):
                 disk_w = ctx.measure_text(disk_text, style)
@@ -1818,7 +1825,8 @@ class StatusBar(Widget):
     #: or not a key is bound to it: a tap runs it.
     _TOUCH_HINTS = (
         ("go_parent", _ids.label("hint.filer.go_parent")),
-        ("toggle_select_down", _ids.label("hint.filer.toggle_select_down")),
+        # A finger marks in selection mode (#1155), where a tap marks.
+        ("selection_mode", _ids.label("hint.filer.selection_mode")),
         ("copy_files", _ids.label("hint.filer.copy_files")),
         ("move_files", _ids.label("hint.filer.move_files")),
         ("rename", _ids.label("hint.filer.rename")),
@@ -1831,6 +1839,21 @@ class StatusBar(Widget):
         ("go_back", _ids.label("hint.filer.go_back")),
         ("go_forward", _ids.label("hint.filer.go_forward")),
         ("drives", _ids.label("hint.filer.drives")),
+        ("command_palette", _ids.label("hint.filer.commands")),
+    )
+
+    #: The file list's buttons while its pane is in selection mode (#1155),
+    #: on a touch device or not: the way out, the marking a tap cannot do, and
+    #: what the marks are usually for. The rest is in the menu bar and the
+    #: commands.
+    _SELECTION_HINTS = (
+        ("selection_mode", _ids.label("hint.selection_mode.done"), "done"),
+        ("selection_range", _ids.label("hint.selection_mode.range")),
+        ("select_all", _ids.label("hint.selection_mode.all")),
+        ("unselect_all", _ids.label("hint.selection_mode.none")),
+        ("copy_files", _ids.label("hint.filer.copy_files")),
+        ("move_files", _ids.label("hint.filer.move_files")),
+        ("delete_files", _ids.label("hint.filer.delete_files")),
         ("command_palette", _ids.label("hint.filer.commands")),
     )
 
@@ -1863,6 +1886,7 @@ class StatusBar(Widget):
         self.app = app
         self._hints_cache: list | None = None
         self._touch_cache: list | None = None
+        self._selection_cache: list | None = None
         self._isearch_cache: tuple | None = None   # (touch, parts)
         #: Clickable hints from the last draw (#589): :class:`HintHit` targets -
         #: what each runs (a file-list action, a session's part), or the key
@@ -1884,6 +1908,7 @@ class StatusBar(Widget):
         the one moment the keymap changes under a running bar (issue #382)."""
         self._hints_cache = None
         self._touch_cache = None
+        self._selection_cache = None
         self._isearch_cache = None
 
     def _hints(self) -> list:
@@ -1914,15 +1939,24 @@ class StatusBar(Widget):
             self._touch_cache = self._buttons(self._TOUCH_HINTS)
         return self._touch_cache
 
+    def _selection_hints(self) -> list:
+        """The buttons of a pane in selection mode (:attr:`_SELECTION_HINTS`),
+        cached as :meth:`_hints` is."""
+        if self._selection_cache is None:
+            self._selection_cache = self._buttons(self._SELECTION_HINTS)
+        return self._selection_cache
+
     def _buttons(self, table) -> list:
         """A touch bar's buttons for ``(action, label)`` rows: each names its
-        key where one is bound, and runs its action when tapped."""
+        key where one is bound, and runs its action when tapped. A row may
+        name its own icon third, where the action's (``ACTION_ICONS``) says
+        the wrong thing there (``selection_mode`` ending the mode: done)."""
         parts = []
-        for action, label in table:
+        for action, label, *icon in table:
             keys, _ = self.app.keys.get_keys_for_action(action)
             shown = self.app.keys.format_key_for_display(keys[0]) if keys else ""
             parts.append(Hint((HintKey(shown, run=self._runner(action)),), _tr.label(label),
-                              icon=ACTION_ICONS.get(action, "")))
+                              icon=icon[0] if icon else ACTION_ICONS.get(action, "")))
         return parts
 
     def _runner(self, action: str):
@@ -2036,6 +2070,9 @@ class StatusBar(Widget):
         if sequence is not None and sequence.pending:
             # Vim's showcmd: the keys of a sequence not finished yet (#587).
             return [note(f"{sequence.pending_text()} …"), hint_key("Esc", _tr.label("hint.filer.pending_cancel"))]
+        selecting = getattr(self.app, "selecting", None)
+        if selecting is not None and selecting(self.app.active_pane()):
+            return self._selection_hints()
         if hint_touch() is not None:
             return self._touch_hints()
         return self._hints()
@@ -4466,7 +4503,10 @@ class XeFMApp:
         - Shift-click marks every row from the anchor — the last plain or
           Cmd/Ctrl-clicked row, else the cursor — to this one, adding to the
           marks as every other way of marking does;
-        - a plain double-click opens what the row holds, as Enter does."""
+        - a plain double-click opens what the row holds, as Enter does;
+        - in selection mode (#1155) a plain click - a tap - toggles the row's
+          mark instead, or marks the span up to it when the range is armed
+          (:meth:`_selection_tap`)."""
         self.pm.active_pane = pane_name
         self._sync_active()
         if index < 0:
@@ -4475,28 +4515,19 @@ class XeFMApp:
                 self._explain_storage_access()   # what the pane says to tap
             return
         pane = self.active_pane()
-        files = pane["files"]
         toggle = bool({"cmd", "ctrl"} & set(modifiers))
         if "shift" in modifiers:
-            anchor = pane.get("_click_anchor")
-            if not isinstance(anchor, int) or not 0 <= anchor < len(files):
-                anchor = pane.get("focused_index", index)
-            lo, hi = sorted((anchor, index))
-            for entry in files[lo:hi + 1]:
-                if entry.name != "..":
-                    pane["selected_files"].add(str(entry))
-            pane["focused_index"] = index
+            self._mark_span(pane, pane.get("_click_anchor"), index)
+            return
+        if not toggle and self.selecting(pane):
+            # Selection mode (#1155): each tap marks, a double tap included;
+            # nothing opens until the mode is done.
+            self._selection_tap(pane, index)
             return
         pane["focused_index"] = index
         pane["_click_anchor"] = index
         if toggle:
-            entry = files[index]
-            if entry.name != "..":
-                key = str(entry)
-                if key in pane["selected_files"]:
-                    pane["selected_files"].discard(key)
-                else:
-                    pane["selected_files"].add(key)
+            self._toggle_mark(pane, index)
             return
         if clicks == 2:
             self._open(pane)
@@ -5023,6 +5054,8 @@ class XeFMApp:
                 "toggle_select_up": (self._act_select_file_up, True),
                 "toggle_select_in_place": (self._toggle_select_in_place, True),
                 "select_range": (self._act_select_range, True),
+                "selection_mode": (self._act_selection_mode, True),
+                "selection_range": (self._act_selection_range, True),
                 "toggle_select_files": (self._act_select_all_files, True),
                 "toggle_select_items": (self._act_select_all_items, True),
                 "select_all": (self._act_select_all, True),
@@ -5321,6 +5354,90 @@ class XeFMApp:
         (see the isearch block of xefm/actions.py). Enter leaves the search with
         the cursor on the match, which is where this key applies."""
         self._log_result(self.flm.select_range(self.active_pane()))
+
+    # --- selection mode: marking by touch (#1155) -----------------------------
+    #
+    # A pane's mode is kept in its pane data as the directory it was turned on
+    # in, so leaving the directory ends it without a hook on every way of
+    # leaving. It ends as well when the last mark goes once there were marks:
+    # copy, move and delete clear the marks they acted on, and the job the mode
+    # was for is then done.
+
+    def selecting(self, pane: dict) -> bool:
+        """Whether ``pane`` is in selection mode: a tap (a click) toggles a
+        mark there, and the touch bar holds the selection's buttons. Ends the
+        mode where it no longer holds (another directory, the marks gone)."""
+        where = pane.get("_selection_mode")
+        if where is None:
+            return False
+        if where != str(pane["path"]):
+            self._end_selection(pane)
+            return False
+        if pane["selected_files"]:
+            pane["_selection_marked"] = True
+        elif pane.get("_selection_marked"):
+            self._end_selection(pane)
+            return False
+        return True
+
+    def _end_selection(self, pane: dict) -> None:
+        for key in ("_selection_mode", "_selection_marked", "_selection_range"):
+            pane.pop(key, None)
+
+    def _act_selection_mode(self) -> None:
+        """``selection_mode``: turn the active pane's selection mode on or off.
+        Turning it off leaves the marks as they are: they are what the mode
+        made, and the file operations still act on them."""
+        pane = self.active_pane()
+        if self.selecting(pane):
+            self._end_selection(pane)
+            return
+        pane["_selection_mode"] = str(pane["path"])
+        pane["_selection_marked"] = bool(pane["selected_files"])
+        # The span of a range tapped first thing starts at the cursor.
+        pane["_click_anchor"] = pane.get("focused_index", 0)
+
+    def _act_selection_range(self) -> None:
+        """``selection_range``: the next tap marks from the last marked item to
+        the one tapped - the touch screen's Shift-click. Turns selection mode
+        on first when it is off; pressed again, the range is called off."""
+        pane = self.active_pane()
+        if not self.selecting(pane):
+            self._act_selection_mode()
+        pane["_selection_range"] = not pane.get("_selection_range")
+
+    def _mark_span(self, pane: dict, anchor, index: int) -> None:
+        """Mark every row from ``anchor`` (the cursor when it is no row) to
+        ``index``, adding to the marks, and put the cursor on ``index``."""
+        files = pane["files"]
+        if not isinstance(anchor, int) or not 0 <= anchor < len(files):
+            anchor = pane.get("focused_index", index)
+        lo, hi = sorted((anchor, index))
+        for entry in files[lo:hi + 1]:
+            if entry.name != "..":
+                pane["selected_files"].add(str(entry))
+        pane["focused_index"] = index
+
+    def _toggle_mark(self, pane: dict, index: int) -> None:
+        entry = pane["files"][index]
+        if entry.name != "..":
+            key = str(entry)
+            if key in pane["selected_files"]:
+                pane["selected_files"].discard(key)
+            else:
+                pane["selected_files"].add(key)
+
+    def _selection_tap(self, pane: dict, index: int) -> None:
+        """A tap (a plain click) on row ``index`` in selection mode: toggle its
+        mark, or with the range armed, mark the span up to it. The cursor
+        follows the finger, so the tapped row is where the keys act next."""
+        if pane.pop("_selection_range", False):
+            self._mark_span(pane, pane.get("_click_anchor"), index)
+        else:
+            self._toggle_mark(pane, index)
+        pane["focused_index"] = index
+        pane["_click_anchor"] = index
+        self.selecting(pane)   # the last mark gone ends the mode
 
     def _act_select_all_files(self) -> None:
         """A: toggle selection of every file."""
@@ -6215,6 +6332,9 @@ class XeFMApp:
             MenuItem(_tr.menu("select.select_to_cursor"), on_select=lambda: self._menu("select_range"),
                      when="selection",
                      shortcut=sc("select_range")),
+            MenuItem(_tr.menu("select.selection_mode"), on_select=lambda: self._menu("selection_mode"),
+                     when="files", checked=lambda: self.selecting(self.active_pane()),
+                     shortcut=sc("selection_mode")),
             MenuItem(_tr.menu("select.select_all_items"), on_select=lambda: self._menu("select_all"),
                      shortcut=sc("select_all")),
             MenuItem(_tr.menu("select.clear_selection"), on_select=lambda: self._menu("unselect_all"),
@@ -16333,6 +16453,7 @@ class XeFMApp:
         (_ids.title("help.section.selection"), (
             ("toggle_select_down", _ids.action("help.toggle_select_down")),
             ("select_range", _ids.action("help.select_range")),
+            ("selection_mode", _ids.action("help.selection_mode")),
             ("toggle_select_files", _ids.action("help.toggle_select_files")),
             ("toggle_select_items", _ids.action("help.toggle_select_items")),
             ("select_all", _ids.action("help.select_all")),
@@ -16687,8 +16808,9 @@ class XeFMApp:
     def _on_back(self) -> None:
         """The platform's Back button (Android): close what is on top - a
         dialog, a menu, a viewer, the incremental search - as Escape would.
-        On the file list or a session's screen (a terminal, an agent chat)
-        there is nothing to close, so it is the system's Back: the window
+        On the file list it ends selection mode (#1155). On the file list or a
+        session's screen (a terminal, an agent chat) there is nothing else to
+        close, so it is the system's Back: the window
         hides and XeFM keeps running, as an Android app does at its root."""
         from puikit import Event
         from xefm.screen_strip import top_surface
@@ -16700,6 +16822,11 @@ class XeFMApp:
             transient = bool(getattr(leaf, "wants_text_input", False))
         if transient:
             self.on_event(Event(EventType.KEY, key="escape"))
+        elif not self.panel.has_layers and self.selecting(self.active_pane()):
+            # Selection mode is on top of the file list (#1155): Back ends
+            # it, keeping the marks, as its done button does.
+            self._end_selection(self.active_pane())
+            self.panel.render()
         else:
             self.backend.main_window.hide()
 

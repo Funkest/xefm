@@ -498,6 +498,14 @@ _FILER_ACTIONS = [
     # console, where the gesture is a convention users already have, are worth
     # more than a key no surface reads as "range".
     _a("select_range", FILER),
+    # Marking by touch (#1155): while the mode is on, a tap (a click) on a row
+    # toggles its mark instead of moving the cursor, and the touch bar holds
+    # the selection's own buttons. A finger has no Ctrl- or Shift-click, so
+    # the range is a button that arms the next tap: it marks from the last
+    # marked row to the row tapped. Unbound: the touch bar, the Select menu
+    # and the palette carry them.
+    _a("selection_mode", FILER, default_keys=()),
+    _a("selection_range", FILER, default_keys=()),
     # Vim's n / N (#587): the last incremental search's pattern, again, with
     # the bar closed.
     _a("search_next", FILER),
