@@ -233,6 +233,7 @@ term across the docs. Add a row when a new recurring term comes up.
 | select / selection | 選択 / 選択項目 | |
 | server | サーバー | |
 | setting | 設定項目 | one entry in `config.py` |
+| share sheet | 共有シート | the OS's Share UI; Share (menu) → 共有 |
 | skill (AI agent) | スキル | |
 | sort order | ソート順 | |
 | stable (API) | 安定版 | |

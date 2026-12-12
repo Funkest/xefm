@@ -27,6 +27,7 @@ the user picked in **Tools ▸ Advanced ▸ Keymap…**; ask which if `KEY_PRESE
 | `open_with_os` | Open with the OS default application | `Ctrl-O`, `L1-CONFIRM` | `Ctrl-O`, `L1-CONFIRM` | `Ctrl-O`, `L1-CONFIRM` | `g x`, `L1-CONFIRM` |
 | `open_items_with_os` | Open the selection with the OS default applications | — | — | — | — |
 | `open_with` | Choose the application that opens the selection | — | — | — | — |
+| `share_files` | Send the selection to another app through the share sheet | — | — | — | — |
 | `reveal_in_os` | Reveal in the OS file manager | `Ctrl-R` | — | — | `Ctrl-R` |
 | `go_parent` | Go to the parent directory | `BACKSPACE`, `CANCEL` | `BACKSPACE`, `Ctrl-PAGE_UP`, `CANCEL` | `BACKSPACE`, `Alt-UP`, `CANCEL` | `h`, `g h`, `BACKSPACE`, `CANCEL` |
 | `go_root` | Go to the root of the current drive or location | `\` | `Ctrl-BACKSLASH` | `\` | `\` |

@@ -1486,6 +1486,16 @@ class FilePane(Widget):
             return x, y
         return x, ay + self._margin_y
 
+    def row_rect(self, index: int) -> tuple[float, float, float, float] | None:
+        """Row ``index``'s rect ``(x, y, w, h)`` in screen base units, for a
+        popover to point at (the share sheet); None when the row is scrolled
+        out of view."""
+        ax, ay, aw, ah = self._abs
+        y = ay + self._margin_y + (index - self.offset) * self._pitch
+        if ay <= y and y + self._pitch <= ay + ah:
+            return ax, y, aw, self._pitch
+        return None
+
     def _row_at(self, event: Event) -> int:
         """The row index under ``event``'s pointer, or ``-1`` where there is no
         row: past the last one, or anywhere in an empty pane. The scroll offset

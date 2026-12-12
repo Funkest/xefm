@@ -465,6 +465,7 @@ _FILER_ACTIONS = [
     _a("open_with_os", FILER),
     _a("open_items_with_os", FILER),
     _a("open_with", FILER),
+    _a("share_files", FILER),
     _a("reveal_in_os", FILER),
     _a("go_parent", FILER),
     _a("go_root", FILER),
