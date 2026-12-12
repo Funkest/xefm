@@ -345,6 +345,34 @@ def _constants(looks, period, transition) -> str:
 
 #: The passes. ``XEFM_LENS_MONO_BLOOM``, defined ahead of it, reads the bloom
 #: once instead of three times for its colour fringe.
+def lens_autofocus(tap: str, asp: str = "asp") -> str:
+    """GLSL statements that declare ``float focus``: the depth the lens focuses
+    at, read from the scene's depth (inverse, in the alpha) by ``tap`` -- a
+    GLSL expression with ``{uv}`` where the tap's screen position goes.
+
+    The taps lie in rings round the middle (``lens_af_tap``), each ring worth
+    much less than the one inside it, and only a tap that sees something near
+    counts. So the lens holds on what is in the middle, and when the middle
+    looks past everything into the studio it finds the nearest thing round
+    it instead of blurring the whole picture; only with nothing near at all
+    does it fall back to the middle's average. Every weight eases in, so the
+    focus slides rather than jumps as the camera moves. One function writes
+    every copy (the lens, Crystal's desktop and Pocket passes)."""
+    uv = f"vec2(0.5) + vec2(t.x / {asp}, t.y)"
+    return f"""float focus;
+    {{
+        float ai = 0.0, aw = 0.0, hi = 0.0, hw = 0.0;
+        PUIKIT_UNROLL for (int i = 0; i < LENS_AF_TAPS; i++) {{
+            vec3 t = lens_af_tap(i);
+            float d = {tap.format(uv=uv)};
+            float h = t.z * smoothstep(0.1, 0.16, d);
+            hi += h * d; hw += h;
+            if (i < 5) {{ ai += t.z * d; aw += t.z; }}
+        }}
+        focus = (hw + 1e-4 * aw) / max(hi + 1e-4 * ai, 1e-7);
+    }}"""
+
+
 LENS_GLSL = r"""
 // --- the lens (xefm.background_lens) -----------------------------------------
 #ifndef XEFM_LENS_SLOT
@@ -360,6 +388,22 @@ struct LensLook { vec4 r[12]; };
 // r[11] dof, focus_range, threshold, -
 
 const float LENS_FOCUS_SPREAD = 0.012;   // the autofocus taps' distance from the middle
+// The autofocus taps (xefm.background_lens.lens_autofocus): x, y from the
+// middle (x in screen heights) and weight. The middle and four taps round it,
+// then two rings of six, each worth a fraction of the one inside.
+const int LENS_AF_TAPS = 17;
+vec3 lens_af_tap(int i) {
+    if (i == 0) return vec3(0.0, 0.0, 2.0);
+    if (i < 5) {
+        float a = float(i - 1) * 1.5708;
+        return vec3(vec2(cos(a), sin(a)) * LENS_FOCUS_SPREAD, 1.0);
+    }
+    int k = i - 5;
+    bool outer = k >= 6;
+    float a = (float(outer ? k - 6 : k) + (outer ? 1.0 : 0.5)) * 1.0472;
+    float r = outer ? 0.22 : 0.09;
+    return vec3(vec2(cos(a), sin(a)) * r, outer ? 0.004 : 0.05);
+}
 
 LensLook lens_entry(int i) {
     LensLook l;
@@ -502,15 +546,7 @@ vec3 lens_dof_decode(vec3 m) {
 
 vec3 lens_depth_of_field(vec2 uv, vec2 px, float dof, float range) {
     float asp = resolution.x / resolution.y;
-    float inv = 0.0, wsum = 0.0;
-    PUIKIT_UNROLL for (int i = 0; i < 5; i++) {
-        float a = float(i) * 1.5708;
-        vec2 o = i == 0 ? vec2(0.0, 0.0) : vec2(cos(a) / asp, sin(a)) * LENS_FOCUS_SPREAD;
-        float w = i == 0 ? 2.0 : 1.0;
-        inv += w * textureLod(puikit_s0_lens_t0, lens_fit0(vec2(0.5, 0.5) + o), float(0)).a;
-        wsum += w;
-    }
-    float focus = wsum / max(inv, 1e-4);
+    @AUTOFOCUS@
     float maxr = dof * resolution.y;
     vec4 c0 = textureLod(puikit_s0_lens_t0, lens_fit0(uv), float(0));
     float r0 = clamp(abs(1.0 - focus * c0.a) * range, 0.0, 1.0) * maxr;
@@ -635,7 +671,8 @@ vec4 lens_composite(vec4 pos) {
     col += (lens_hash12(pos.xy + 17.0 * fract(time)) - 0.5) / 255.0;
     return lens_out(saturate(col) * ld.w, XEFM_LENS_OPACITY(opacity));
 }
-"""
+""".replace(
+    "@AUTOFOCUS@", lens_autofocus("textureLod(puikit_s0_lens_t0, lens_fit0({uv}), float(0)).a"))
 
 
 def lens_shader(source: str, looks: "tuple[Look, ...] | Look",

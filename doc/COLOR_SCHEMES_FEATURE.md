@@ -83,8 +83,9 @@ desktop app; a terminal shows the palette alone.
   basalt (a *xenolith*, the stone XeFM is named for), lit like a studio still
   life. The camera moves in slow shots that drift into one another - skimming
   the rock, looking down on the cluster, a long lens from further off, a slow
-  push in - with the focus following what is in the middle of the frame. Graphite, the icon's cyan and
-  amber. See [The Crystal scene](#the-crystal-scene).
+  push in - always close enough that the specimen never shows whole, with the
+  focus on what is in the middle of the frame, or the nearest thing round it.
+  Graphite, the icon's cyan and amber. See [The Crystal scene](#the-crystal-scene).
 - **Pelagic** — open water seen from about ten metres down, looking up:
   translucent jellyfish drifting and pulsing through the frame, sun shafts that
   lean and sway with the waves, the rippling surface overhead with the sun

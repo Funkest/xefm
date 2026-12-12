@@ -30,10 +30,10 @@ They share Earth's PuiKit infrastructure and its lens
   scene writes **inverse** depth into alpha. The blur size `|1 − focus/depth| ·
   range` is linear in it, so a bilinear tap blends blur sizes across a
   silhouette as the prototype's stored circle of confusion did; writing depth
-  instead invented in-focus depths along edges. Focus is the centre tap and
-  four at 1.2% of the height, averaged in 1/depth: a macro's depth of field is
-  shallow enough that wider taps on the rock behind pulled focus off the
-  subject. The 40-tap gather averages in `(x/(1+x))^(1/2.2)` and expands
+  instead invented in-focus depths along edges. Focus comes from taps round
+  the middle (`lens_autofocus`, below), averaged in 1/depth: a macro's depth
+  of field is shallow enough that wide taps weighted evenly pulled focus off
+  the subject. The 40-tap gather averages in `(x/(1+x))^(1/2.2)` and expands
   after: the prototype blurred the tone-mapped picture, where a hairline glint
   is at most white and the dark around it is not near zero; in linear HDR one
   glint landing in some pixels' taps broke edges into teeth.
@@ -131,12 +131,15 @@ form (the page starts at `s = 24`, kept as `START`). The camera is XeFM's own:
 `crystalCamera(s)` and `crystalFocal(s)` in `CRYSTAL_BODY`, which every
 variant calls (the raymarched scene, the desktop and handheld geometry
 versions), so it is written once. It moves in 36 s shots - the prototype's
-low orbit, looking down, a long lens from further off, a push in (the focal
-length grows) - each blending into the next over its last 35%, in an order
+low orbit, looking down on a few crystals, a long lens from further off, a
+push in (the focal length grows) - each blending into the next over its last 35%, in an order
 that never repeats a kind back to back; the orbit's pace swells and slackens.
 All closed forms of `s`, so any frame draws alone. `test_crystal_camera.py`
 samples the path on the GPU and holds the camera clear of the rock, the
-crystals and the floor (the prototype's orbit came within 0.022). The
+crystals and the floor (the prototype's orbit came within 0.022). No shot pulls back far enough to
+show the whole mound: seen whole, the specimen reads as a small model and
+gives the macro away, so the high shot sits close and the far one narrows
+its field (focal 3.4) instead of backing off. The
 crystal layout is computed in Python with the prototype's *JavaScript* hash
 (not the GLSL one) and emitted as constant arrays. Mutable globals became a
 `Look` struct passed through the shading functions, and the volume is reached
@@ -153,8 +156,23 @@ distance, inclusion field, milkiness. Baking takes about 18 frames.
 smoothed it. The handoff's options were analytic focus, a stateless probe pass
 over past times, or a state texture. The lens reads the depth at the middle of
 the frame from the scene target instead: no state, no extra pass, the same
-subject in focus. What it gives up is the probe's lag; the five-tap spread
-softens the change as an edge crosses the middle.
+subject in focus. What it gives up is the probe's lag. `lens_autofocus`
+(`xefm/background_lens.py`) writes the taps for every copy - the lens, and
+Crystal's desktop and handheld final passes: the middle and four taps at 1.2%
+of the height, then rings of six at 9% and 22%, each ring worth a twentieth
+of the one inside. Only a tap nearer than about 8 units counts (the studio is
+at 30), its weight easing in, so when the middle looks past everything the
+lens settles on the nearest crystal or rock round it rather than blurring the
+whole frame; with nothing near at all it falls back to the middle's average.
+The weights ease rather than switch, so the focus slides as the camera moves.
+
+**Shimmer.** The grit relief fades out once a pixel covers about a tenth of
+its finer wavelength (it used to wait until a quarter): finer than that it
+only aliases, and the frames of a moving camera disagree about it. What
+still shimmers is the crystals' silhouettes, whose bright rims change width
+from frame to frame as the depth under the edge flips the blur size; that
+wants temporal accumulation (history targets), which the render graph does
+not have yet.
 
 **`ink`** drives the rim light, the glass's absorption, its internal glow,
 milkiness and shadow tint, each scaled so the brand cyan (88, 199, 222)

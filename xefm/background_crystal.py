@@ -187,8 +187,8 @@ vec4 camShot(float n, out float push) {
     float j = camHash(n) - 0.5, k = camHash(n + 31.0) - 0.5;
     push = 0.0;
     if (m < 0.5) return vec4(1.0 + 0.1 * j, 0.55 + 0.1 * k, 0.38, 2.2);      // low, close
-    if (m < 1.5) return vec4(1.3 + 0.1 * j, 1.45 + 0.15 * k, 0.12, 2.0);    // looking down
-    if (m < 2.5) return vec4(1.85 + 0.15 * j, 0.34 + 0.06 * k, 0.25, 2.6);  // long lens, low
+    if (m < 1.5) return vec4(1.05 + 0.1 * j, 0.95 + 0.1 * k, 0.15, 2.4);    // looking down
+    if (m < 2.5) return vec4(1.5 + 0.1 * j, 0.52 + 0.06 * k, 0.25, 3.4);    // long lens, low
     push = 0.6;
     return vec4(1.05 + 0.1 * j, 0.62 + 0.1 * k, 0.45, 2.0);                 // pushing in
 }
@@ -629,8 +629,8 @@ float grit(vec3 q, float f1, float f2) {
 
 vec4 gritNormal(vec3 p, vec3 n, Look L) {
     float px = length(p - L.cam) * L.px;                      // world size of one pixel here
-    float f1 = 1.0 - smoothstep(0.25, 0.6, px * 160.0);
-    float f2 = 1.0 - smoothstep(0.25, 0.6, px * 420.0);
+    float f1 = 1.0 - smoothstep(0.1, 0.3, px * 160.0);
+    float f2 = 1.0 - smoothstep(0.1, 0.3, px * 420.0);
     float h = grit(p, f1, f2);
     if (f1 <= 0.0) return vec4(n, h);
     const float e = 0.0006;

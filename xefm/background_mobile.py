@@ -26,6 +26,7 @@ from puikit.background import Pass, Target
 
 import math
 
+from .background_lens import lens_autofocus
 from .background_shaders import HOLOGRAM_GLSL, STARFIELD_GLSL, WAVE_GLSL
 
 _ENTRY = "vec4 puikit_bg_fragment(vec2 pos) {"
@@ -455,21 +456,14 @@ vec4 xm_dof(vec4 pos) {
 }
 vec3 xm_dof_mix(vec2 uv, float dof, float range) {
     float asp = resolution.x / resolution.y;
-    float inv = 0.0, wsum = 0.0;
-    for (int i = 0; i < 5; i++) {
-        float a = float(i) * 1.5708;
-        vec2 o = i == 0 ? vec2(0.0) : vec2(cos(a) / asp, sin(a)) * LENS_FOCUS_SPREAD;
-        float w = i == 0 ? 2.0 : 1.0;
-        inv += w * textureLod(puikit_s0_lens_t0, lens_fit(0, vec2(0.5) + o), 0.0).a;
-        wsum += w;
-    }
-    float focus = wsum / max(inv, 1e-4);
+    @AUTOFOCUS@
     vec4 c0 = textureLod(puikit_s0_lens_t0, lens_fit(0, uv), 0.0);
     float r0 = clamp(abs(1.0 - focus * c0.a) * range, 0.0, 1.0) * dof * resolution.y;
     vec3 blur = textureLod(puikit_s3_xmdof, lens_fit(3, uv), 0.0).rgb;
     return mix(c0.rgb, blur, smoothstep(1.5, 4.0, r0));
 }
-"""
+""".replace(
+    "@AUTOFOCUS@", lens_autofocus("textureLod(puikit_s0_lens_t0, lens_fit(0, {uv}), 0.0).a"))
 
 
 def crystal_fast(fields: dict) -> dict:
@@ -1363,8 +1357,8 @@ vec4 ml_floor(vec4 pos) {
     float tg = m.z > 0.5 ? m.x + m.y : (rd.y < 0.0 ? -ro.y / rd.y : 10.0);
     vec3 Pg = ro + rd * tg;
     float pxw = tg / (crystalFocal(time + START) * res.y);
-    float f1 = 1.0 - smoothstep(0.25, 0.6, pxw * 160.0);
-    float f2 = 1.0 - smoothstep(0.25, 0.6, pxw * 420.0);
+    float f1 = 1.0 - smoothstep(0.1, 0.3, pxw * 160.0);
+    float f2 = 1.0 - smoothstep(0.1, 0.3, pxw * 420.0);
     float hg = grit(Pg, f1, f2);
     ml_dpx = dFdx(Pg); ml_dpy = dFdy(Pg);
     vec4 gd = vec4(hg, dFdx(hg), dFdy(hg), f1);
@@ -1423,15 +1417,7 @@ vec4 ml_final(vec4 pos) {
     vec2 uv = pos.xy / res;
     vec4 s = ml_pick(uv);
     float asp = res.x / res.y;
-    float inv = 0.0, wsum = 0.0;
-    for (int i = 0; i < 5; i++) {
-        float a = float(i) * 1.5708;
-        vec2 o = i == 0 ? vec2(0.0) : vec2(cos(a) / asp, sin(a)) * LENS_FOCUS_SPREAD;
-        float w = i == 0 ? 2.0 : 1.0;
-        inv += w * ml_pick(vec2(0.5) + o).a;
-        wsum += w;
-    }
-    float focus = wsum / max(inv, 1e-4);
+    @AUTOFOCUS@
     float r = clamp(abs(1.0 - focus * s.a) * 2.6, 0.0, 1.0) * ML_DOF * res.y;
     vec2 qt = 4.0 / res;
     vec3 blur = (ml_q(uv) * 2.0 + ml_q(uv + vec2(qt.x, 0.0))
@@ -1456,7 +1442,8 @@ vec4 ml_final(vec4 pos) {
     return vec4(mix(backdrop.rgb, clamp(col, 0.0, 1.0) * ML_LEVEL, opacity), 1.0);
 #endif
 }
-"""
+""".replace(
+    "@AUTOFOCUS@", lens_autofocus("ml_pick({uv}).a"))
 
 
 MAT_MAP = 1024
