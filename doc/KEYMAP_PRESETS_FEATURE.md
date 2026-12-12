@@ -194,6 +194,8 @@ not listed: find it in the menus or the command palette, or give it a key in
 | `toggle_select_down` | Toggle selection and move down | `Space` | `Insert`, `Space` | `Space`, `Insert`<br>macOS app: `Ctrl-Space`, `Insert` | `Insert` |
 | `toggle_select_in_place` | Toggle selection without moving the cursor | — | — | — | `t` |
 | `select_range` | Select from the nearest selected item to the cursor | `Shift-Space` | `Shift-Space` | `Shift-Space` | `v`, `Shift-Space` |
+| `selection_mode` | Turn selection mode on or off: a tap or click toggles a mark | — | — | — | — |
+| `selection_range` | Mark from the last marked item to the next item tapped | — | — | — | — |
 | `select_all` | Select every item | `Home` | `Ctrl-A` | `Ctrl-A`<br>macOS app: `Cmd-A`, `Ctrl-A` | — |
 | `unselect_all` | Clear the selection | `End` | `Ctrl--` | — | `Esc` |
 | `toggle_select_files` | Toggle selection of every file | `A` | `*` | — | — |

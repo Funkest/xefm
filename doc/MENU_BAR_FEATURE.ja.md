@@ -123,6 +123,7 @@ XeFM には **File**、**Edit**、**Go**、**Select**、**View**、**Tools**、*
 |------|--------|
 | Toggle Selection | `toggle_select_down` |
 | Select to Cursor | `select_range` |
+| Selection Mode | `selection_mode` — タップやクリックでマーク。[XeFM Pocket](XEFM_POCKET_FEATURE.ja.md#タッチ)を参照 |
 | Select All Items | `select_all` |
 | Clear Selection | `unselect_all` |
 | Select by Pattern… | `select_by_pattern` — [パターンで選択](SELECT_BY_PATTERN_FEATURE.ja.md)を参照 |

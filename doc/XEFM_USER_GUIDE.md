@@ -310,8 +310,12 @@ it is the one list of keys that is always right for your config.
    matching a pattern (`*.jpg *.png`), and `select_same_extension` selects
    every file with the cursor file's extension — see
    [Select by Pattern](SELECT_BY_PATTERN_FEATURE.md)
-6. `cursor_next_selected` / `cursor_prev_selected` jump between what you selected
-7. Perform operations on the selection
+6. `selection_mode` (**Select > Selection Mode**, or **select** on a touch
+   screen's status bar) makes a tap or click mark the item instead of moving
+   the cursor, for marking without a keyboard - see
+   [XeFM Pocket](XEFM_POCKET_FEATURE.md#touch)
+7. `cursor_next_selected` / `cursor_prev_selected` jump between what you selected
+8. Perform operations on the selection
 
 `select_range` takes its anchor from the nearest selected item above the cursor,
 or — when nothing above is selected — the nearest one below, so it reads the same

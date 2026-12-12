@@ -254,8 +254,9 @@ XeFM を初めて起動すると、次のものが表示されます。
 3. `toggle_select_files` ですべてのファイルを選択／解除します
 4. `toggle_select_items` ですべての項目（ファイルとディレクトリ）を選択／解除します
 5. `select_by_pattern` / `unselect_by_pattern` でパターン（`*.jpg *.png`）にマッチするファイルを選択／解除し、`select_same_extension` でカーソル位置のファイルと同じ拡張子のファイルをすべて選択します。[パターンで選択](SELECT_BY_PATTERN_FEATURE.ja.md)を参照してください
-6. `cursor_next_selected` / `cursor_prev_selected` で選択した項目の間を移動します
-7. 選択項目に対して操作を実行します
+6. `selection_mode`（**選択 > 選択モード**（Select > Selection Mode）、タッチ画面ならステータスバーの **select**）で、タップやクリックがカーソルの移動ではなくマークになります。キーボードなしでマークするためのものです。[XeFM Pocket](XEFM_POCKET_FEATURE.ja.md#タッチ)を参照してください
+7. `cursor_next_selected` / `cursor_prev_selected` で選択した項目の間を移動します
+8. 選択項目に対して操作を実行します
 
 `select_range` は、カーソルより上にある最も近い選択項目を起点にします。上に選択項目がなければ、下にある最も近いものを使います。そのため、印を付けたファイルから下に移動しても上に移動しても同じように動作します。この操作は選択を追加するだけです。範囲外の項目の状態は変わらないので、複数の範囲を積み重ねられます。
 

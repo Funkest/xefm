@@ -43,6 +43,8 @@ the user picked in **Tools ▸ Advanced ▸ Keymap…**; ask which if `KEY_PRESE
 | `toggle_select_files` | Toggle selection of every file | `A` | `*` | — | — |
 | `toggle_select_items` | Toggle selection of every item | `Shift-A` | — | — | — |
 | `select_range` | Select from the nearest selected item to the cursor | `Shift-SPACE` | `Shift-SPACE` | `Shift-SPACE` | `v`, `Shift-SPACE` |
+| `selection_mode` | Turn selection mode on or off: a tap or click toggles a mark | — | — | — | — |
+| `selection_range` | Mark from the last marked item to the next item tapped | — | — | — | — |
 | `search_next` | Go to the next match of the last incremental search | — | — | — | `n` |
 | `search_prev` | Go to the previous match of the last incremental search | — | — | — | `Shift-N` |
 | `select_by_pattern` | Select the files matching a pattern | `'`, `L1-WEST` | `+`, `L1-WEST` | `'`, `L1-WEST` | `L1-WEST` |

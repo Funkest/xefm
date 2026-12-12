@@ -154,6 +154,7 @@ the mouse for the first, take the whole buffer with the second. See
 |------|--------|
 | Toggle Selection | `toggle_select_down` |
 | Select to Cursor | `select_range` |
+| Selection Mode | `selection_mode` — a tap or click marks; see [XeFM Pocket](XEFM_POCKET_FEATURE.md#touch) |
 | Select All Items | `select_all` |
 | Clear Selection | `unselect_all` |
 | Select by Pattern… | `select_by_pattern` — see [Select by Pattern](SELECT_BY_PATTERN_FEATURE.md) |
